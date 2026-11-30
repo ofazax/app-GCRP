@@ -3,7 +3,7 @@ import { motion } from 'motion/react';
 import { Droplet, LogIn } from 'lucide-react';
 
 interface LoginProps {
-  onLogin: (name: string, role: string) => void;
+  onLogin: (name: string, role: string, username: string, password: string) => void;
 }
 
 export const Login: React.FC<LoginProps> = ({ onLogin }) => {
@@ -37,7 +37,7 @@ export const Login: React.FC<LoginProps> = ({ onLogin }) => {
       const data = await response.json();
       
       if (data && data.name && data.role) {
-        onLogin(data.name, data.role);
+        onLogin(data.name, data.role, username, password);
       } else {
         setErrorMsg('Usuário ou senha inválidos.');
       }

@@ -41,13 +41,13 @@ const getItemId = (sub: any): string => {
 };
 
 // Busca o item completo (todas as colunas + fotos) no fluxo "GCRP - Detalhes da Adesão"
-const fetchSubmissionDetails = async (url: string, sub: any): Promise<any | null> => {
+const fetchSubmissionDetails = async (url: string, sub: any, auth: ExportOptions['auth']): Promise<any | null> => {
   const id = getItemId(sub);
   if (!id) return null;
   const response = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ id }),
+    body: JSON.stringify({ id, auth }),
   });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   const data = await response.json();
@@ -247,6 +247,8 @@ const formatDate = (sub: any): string => {
 export interface ExportOptions {
   /** URL do fluxo "GCRP - Detalhes da Adesão". Sem ela, o PDF sai sem fotos. */
   detailsUrl?: string;
+  /** Credenciais da sessão; o fluxo recusa chamadas sem elas. */
+  auth?: { username: string; password: string } | null;
   onProgress?: (done: number, total: number) => void;
 }
 
@@ -260,7 +262,7 @@ export const exportSubmissionsPdf = async (
   collaboratorName: string,
   options: ExportOptions = {},
 ): Promise<ExportResult> => {
-  const { detailsUrl, onProgress } = options;
+  const { detailsUrl, onProgress, auth } = options;
   const withPhotos = Boolean(detailsUrl);
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
   const pageWidth = doc.internal.pageSize.getWidth();
@@ -293,7 +295,7 @@ export const exportSubmissionsPdf = async (
     let sub = submissions[idx];
     if (detailsUrl) {
       try {
-        const details = await fetchSubmissionDetails(detailsUrl, sub);
+        const details = await fetchSubmissionDetails(detailsUrl, sub, auth);
         if (details && typeof details === 'object') sub = { ...sub, ...details };
         else result.detailsFailed++;
       } catch (err) {

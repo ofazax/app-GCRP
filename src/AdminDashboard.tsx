@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
+import { authBody, checkAuthResponse, getCredentials } from './auth';
 import { Users, UserPlus, Trash2, LogOut, Loader2, List, X, MapPin, FileDown, Search, Calendar, CheckSquare, Square } from 'lucide-react';
 
 interface AdminDashboardProps {
@@ -42,8 +43,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout, adminN
       const response = await fetch(webhookUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "LIST_USERS" })
+        body: JSON.stringify({ ...authBody(), action: "LIST_USERS" })
       });
+      checkAuthResponse(response);
       if (!response.ok) throw new Error('Erro HTTP ' + response.status);
       const data = await response.json();
       if (data && Array.isArray(data)) {
@@ -55,7 +57,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout, adminN
       }
     } catch (err: any) {
       console.error(err);
-      alert("🚨 ERRO AO LISTAR: " + err.message + "\n\nChecando Webhook (Primeiros 40 caracteres):\n" + String(import.meta.env.VITE_PA_API_WEBHOOK_URL).substring(0, 40));
+      alert("Erro ao listar usuários: " + err.message);
     } finally {
       setIsLoading(false);
     }
@@ -83,6 +85,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout, adminN
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ 
+          ...authBody(),
           action: "CREATE_USER",
           username: newUsername, 
           password: newPassword, 
@@ -90,6 +93,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout, adminN
           role: newRole 
         })
       });
+      checkAuthResponse(response);
       
       if (response.ok) {
         setSuccessMsg('Usuário criado com sucesso!');
@@ -119,8 +123,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout, adminN
       const response = await fetch(webhookUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "DELETE_USER", username })
+        body: JSON.stringify({ ...authBody(), action: "DELETE_USER", username })
       });
+      checkAuthResponse(response);
 
       if (response.ok) {
         fetchUsers();
@@ -151,8 +156,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout, adminN
       const response = await fetch(webhookUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "GET_SUBMISSIONS", agent: user.name })
+        body: JSON.stringify({ ...authBody(), action: "GET_SUBMISSIONS", agent: user.name })
       });
+      checkAuthResponse(response);
       
       if (!response.ok) throw new Error('Erro HTTP');
       const data = await response.json();
@@ -286,6 +292,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onLogout, adminN
       const { exportSubmissionsPdf } = await import('./exportSubmissionsPdf');
       await exportSubmissionsPdf(subsToExport, selectedUser.name, {
         detailsUrl,
+        auth: getCredentials(),
         onProgress: (done, total) => setExportProgress(`${done}/${total}`),
       });
     } catch (err) {

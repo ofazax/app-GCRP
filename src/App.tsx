@@ -1,13 +1,15 @@
 import { useState, useEffect } from 'react';
 import { Login } from './Login';
 import { AdminDashboard } from './AdminDashboard';
+import { saveCredentials, getCredentials, clearCredentials, SESSION_EXPIRED_EVENT } from './auth';
 
 const getInitialAuth = () => {
   const saved = localStorage.getItem('gestao_auth');
   if (saved) {
     try {
       const parsed = JSON.parse(saved);
-      if (parsed.token && parsed.expiresAt > Date.now()) {
+      // Sem as credenciais da sessão (aba nova), pede login de novo.
+      if (parsed.token && parsed.expiresAt > Date.now() && getCredentials()) {
         return { isAuthenticated: true, userRole: parsed.userRole, agentName: parsed.agentName, token: parsed.token };
       }
     } catch (e) {}
@@ -32,8 +34,8 @@ export default function App() {
     }
   }, [isAuthenticated, userRole, agentName, token]);
 
-  const handleLogin = (name: string, role: string) => {
-    // Apenas admins podem logar no Gestão (ou a lógica que você quiser aplicar)
+  const handleLogin = (name: string, role: string, username: string, password: string) => {
+    saveCredentials(username, password);
     const newToken = btoa(`${name}:${Date.now()}`);
     setIsAuthenticated(true);
     setAgentName(name);
@@ -46,8 +48,15 @@ export default function App() {
     setAgentName('');
     setUserRole('');
     setToken('');
+    clearCredentials();
     localStorage.removeItem('gestao_auth');
   };
+
+  useEffect(() => {
+    const onExpired = () => handleLogout();
+    window.addEventListener(SESSION_EXPIRED_EVENT, onExpired);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired);
+  }, []);
 
   if (!isAuthenticated) {
     return <Login onLogin={handleLogin} />;
